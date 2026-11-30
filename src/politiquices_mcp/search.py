@@ -4,6 +4,7 @@ Portuguese names carry accents and appear in many forms ("Costa", "António Cost
 "Antonio Luis Santos da Costa"), so matching is accent- and case-insensitive and
 also runs over the aliases from sparql/entities_kb.jsonl and alias_overrides.json.
 """
+
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -59,7 +60,7 @@ class EntityIndex:
             if kind and e.kind != kind:
                 continue
             best, matched = 0, None
-            for form, original in zip(e._forms, [e.name, *e.aliases]):
+            for form, original in zip(e._forms, [e.name, *e.aliases]):  # pylint: disable=protected-access
                 score = _match(query, form)
                 if score > best:
                     best, matched = score, original

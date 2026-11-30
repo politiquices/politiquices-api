@@ -1,4 +1,3 @@
-import json
 import logging
 import os
 import time
@@ -6,7 +5,7 @@ from collections import defaultdict
 from contextlib import asynccontextmanager
 from typing import List, Union
 
-from fastapi import FastAPI, Path, Query, Request, HTTPException
+from fastapi import FastAPI, Path, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
@@ -305,7 +304,13 @@ def _build_timeline(wiki_ids: List[str], selected: bool, sentiment: bool, min_fr
 
     def build_node(key, result):
         if result[key] not in built_nodes:
-            nodes.append({"id": result[key], "label": all_entities_info[result[key]]["name"], "image_url": all_entities_info[result[key]]["image_url"]})
+            nodes.append(
+                {
+                    "id": result[key],
+                    "label": all_entities_info[result[key]]["name"],
+                    "image_url": all_entities_info[result[key]]["image_url"],
+                }
+            )
             built_nodes.add(result[key])
 
     for x in results:
@@ -373,8 +378,7 @@ async def timeline(
     sentiment: bool = Query(),
     min_freq: int = Query(default=10),
     start: str = Query(),
-    end: str = Query()
-
+    end: str = Query(),
 ):
     return _build_timeline(q, selected, sentiment, min_freq, start, end)
 
@@ -392,7 +396,7 @@ def _build_raw_relationships(wiki_ids: List[str], selected: bool, sentiment: boo
     up in many relationships."""
     results = get_timeline_personalities(wiki_ids, selected, sentiment, start, end)
 
-    relationships = []
+    edges = []
     nodes = {}
 
     def add_node(wiki_id):
@@ -403,13 +407,15 @@ def _build_raw_relationships(wiki_ids: List[str], selected: bool, sentiment: boo
     def add_relationship(actor, target, sign, x):
         add_node(actor)
         add_node(target)
-        relationships.append({
-            "from": actor,
-            "to": target,
-            "sign": sign,
-            "year": int(x["date"][:4]),
-            "score": x.get("score"),
-        })
+        edges.append(
+            {
+                "from": actor,
+                "to": target,
+                "sign": sign,
+                "year": int(x["date"][:4]),
+                "score": x.get("score"),
+            }
+        )
 
     for x in results:
         rel_type = x["rel_type"]
@@ -431,8 +437,8 @@ def _build_raw_relationships(wiki_ids: List[str], selected: bool, sentiment: boo
         # direction to draw for it, so it's silently skipped rather than falling into an
         # unrelated bucket the way the old blanket `else` used to.
 
-    print(f"raw relationships: {len(relationships)}, nodes: {len(nodes)}")
-    return {"relationships": relationships, "nodes": nodes}
+    print(f"raw relationships: {len(edges)}, nodes: {len(nodes)}")
+    return {"relationships": edges, "nodes": nodes}
 
 
 @app.get("/timeline/raw")
@@ -455,14 +461,18 @@ async def timeline_default():
 
 
 _default_network_seeds = [
-    wiki_id for wiki_id, info in all_entities_info.items()
+    wiki_id
+    for wiki_id, info in all_entities_info.items()
     if _nr_relation_articles(info) >= DEFAULT_NETWORK_MIN_ARTICLES
 ]
 logger.info(f"Building the default network cache ({len(_default_network_seeds)} seed persons, raw)...")
 _default_network_cache_start = time.time()
 _default_network_raw = _build_raw_relationships(
-    _default_network_seeds, selected=False, sentiment=True,
-    start=str(start_year), end=str(end_year),
+    _default_network_seeds,
+    selected=False,
+    sentiment=True,
+    start=str(start_year),
+    end=str(end_year),
 )
 logger.info(
     f"Default network cache ready in {time.time() - _default_network_cache_start:.1f}s: "

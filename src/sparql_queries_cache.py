@@ -41,7 +41,7 @@ def query_sparql(query, endpoint, max_retries=5):
             else:
                 raise
         except urllib.error.URLError as e:
-            wait = 30 * (2 ** attempt)
+            wait = 30 * (2**attempt)
             print(f"Network error ({e.reason}). Waiting {wait}s before retry {attempt + 1}/{max_retries}...")
             sleep(wait)
     raise RuntimeError(f"SPARQL query failed after {max_retries} retries")

@@ -40,15 +40,21 @@ def get_entities() -> Dict[str, Any]:
     for wiki_id in all_wikidata_per.keys():  # pylint: disable=consider-using-dict-items, consider-iterating-dictionary
         rel_counts = per_articles.get(wiki_id, {})
 
+        # used within the same iteration, so the late binding pylint warns about never bites
         def nr_relationships(rel_type):
-            return rel_counts.get(rel_type, {}).get("nr_relationships", 0)
+            return rel_counts.get(rel_type, {}).get("nr_relationships", 0)  # pylint: disable=cell-var-from-loop
 
         def nr_source_articles(rel_type):
-            return rel_counts.get(rel_type, {}).get("nr_source_articles", 0)
+            return rel_counts.get(rel_type, {}).get("nr_source_articles", 0)  # pylint: disable=cell-var-from-loop
 
         rel_types = (
-            "ent1_supports_ent2", "ent2_supports_ent1", "ent1_opposes_ent2", "ent2_opposes_ent1",
-            "other", "mutual_agreement", "mutual_opposition",
+            "ent1_supports_ent2",
+            "ent2_supports_ent1",
+            "ent1_opposes_ent2",
+            "ent2_opposes_ent1",
+            "other",
+            "mutual_agreement",
+            "mutual_opposition",
         )
         # `nr_articles` keeps meaning "relationships" here, unchanged from before this
         # personality/sort thresholds already trust it -- `nr_source_articles` is the
@@ -147,10 +153,7 @@ def stats_json_cache():
 
     all_years = get_chart_labels_min_max(min_date=start_year, max_date=end_year)
     articles_per_year = get_nr_articles_per_year()
-    year_values = [
-        {"year": year, "nr_articles": articles_per_year.get(int(year), 0)}
-        for year in all_years
-    ]
+    year_values = [{"year": year, "nr_articles": articles_per_year.get(int(year), 0)} for year in all_years]
     sources = get_articles_by_source()
 
     stats = {
@@ -175,7 +178,8 @@ def save_images_from_url(wiki_id_info: Dict[str, Any], base_out: str, max_retrie
     }
     valid = {k: v for k, v in wiki_id_info.items() if v["image_url"].startswith("http")}
     already = sum(
-        1 for wiki_id, info in valid.items()
+        1
+        for wiki_id, info in valid.items()
         if Path(f"{base_out}/{wiki_id}.{info['image_url'].split('.')[-1]}").exists()
     )
     print(f"  {already} already downloaded, {len(valid) - already} to download (of {len(valid)})")
@@ -202,7 +206,7 @@ def save_images_from_url(wiki_id_info: Dict[str, Any], base_out: str, max_retrie
                     print(" OK")
                     just_sleep(60, 70, verbose=True)
                     break
-                elif r.status_code == 429:
+                if r.status_code == 429:
                     retry_after = r.headers.get("Retry-After")
                     wait = int(retry_after) if retry_after and retry_after.isdigit() else 60 * attempt
                     server_hint = f"server suggests {retry_after}s" if retry_after else "no Retry-After header"

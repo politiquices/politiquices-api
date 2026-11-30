@@ -23,4 +23,3 @@ except FileNotFoundError:
 
 with open("json/CHAVE-Publico_94_95.jsonl", encoding="utf8") as f_in:
     chave_publico = [json.loads(line) for line in f_in]
-

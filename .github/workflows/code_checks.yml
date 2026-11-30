@@ -1,16 +1,21 @@
 name: CI Code Checks
-on: [pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 jobs:
   build:
     name: code checks
     runs-on: ubuntu-latest
+    permissions:
+      contents: write  # the coverage badge is pushed to the coverage-badge branch
     strategy:
       matrix:
-        python-version: ["3.9"]
+        python-version: ["3.14"]  # same as the Dockerfile
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v3
+      uses: actions/setup-python@v5
       with:
         python-version: ${{ matrix.python-version }}
 
@@ -19,7 +24,11 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-    - name: Checking formatting and analysing the code with pylint and flake8
+    # `make lint` runs black in rewrite mode, which can never fail; check formatting explicitly
+    - name: Checking formatting with black
+      run: black --check -t py314 -l 120 src
+
+    - name: Analysing the code with pylint and flake8
       run: make lint
 
     - name: Running tests
@@ -30,11 +39,12 @@ jobs:
         mkdir -p coverage
 
     - name: Coverage Badge
-      uses: tj-actions/coverage-badge-py@v1.8
+      uses: tj-actions/coverage-badge-py@v2
       with:
         output: coverage/coverage.svg
 
     - name: Publish coverage report to coverage-badge branch
+      if: github.event_name == 'push'
       uses: JamesIves/github-pages-deploy-action@v4
       with:
         branch: coverage-badge

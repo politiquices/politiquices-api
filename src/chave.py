@@ -56,7 +56,7 @@ def extract_full_article(doc_text: str) -> Optional[Tuple[str, Optional[str], st
         if len(line.split()) >= PARAGRAPH_WORD_THRESHOLD:
             start = i
             break
-    if start is None or start == 0:
+    if not start:
         return None
 
     author = None

@@ -33,5 +33,7 @@ def party_logo_url(wiki_id: str) -> str:
     if found:
         return f"/{PARTY_LOGO_DIR}/{sorted(found.values())[0]}"
     return NO_IMAGE
+
+
 STATIC_DATA = "json/"
 ENTITIES_BATCH_SIZE = 16  # number of entity cards to read in batch when scrolling down

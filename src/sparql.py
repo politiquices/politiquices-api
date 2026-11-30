@@ -10,7 +10,7 @@ from SPARQLWrapper import SPARQLWrapper, JSON
 from cache import all_entities_info
 from config import NO_IMAGE, politiquices_endpoint, party_logo_url, wikidata_endpoint, LANG
 from data_models import Element, Person, PoliticalParty
-from utils import make_https, _process_rel_type, invert_relationship
+from utils import _process_rel_type, invert_relationship
 
 from sparql_prefixes import PREFIXES
 
@@ -339,7 +339,8 @@ def get_person_detailed_info(wiki_id):
         WHERE {{
             wd:{wiki_id} p:P39 ?positionStmnt .
             ?positionStmnt pq:P2937 ?parliamentary_term.
-            ?parliamentary_term rdfs:label ?parliamentary_term_label . FILTER(LANG(?parliamentary_term_label) = "{LANG}").
+            ?parliamentary_term rdfs:label ?parliamentary_term_label .
+            FILTER(LANG(?parliamentary_term_label) = "{LANG}").
         }}"""
 
     results = query_sparql(PREFIXES + "\n" + occupation_query, "wikidata")
@@ -459,12 +460,16 @@ def _classify_person_relationship(binding, wiki_id):
     if raw_type == "ent1_supports_ent2":
         if wiki_id == ent1_wiki:
             return (
-                "supports", ent2_wiki, binding["ent2_str"]["value"].split("/")[-1],
+                "supports",
+                ent2_wiki,
+                binding["ent2_str"]["value"].split("/")[-1],
                 binding["ent1_str"]["value"].split("/")[-1],
             )
         if wiki_id == ent2_wiki:
             return (
-                "supported_by", ent1_wiki, binding["ent1_str"]["value"].split("/")[-1],
+                "supported_by",
+                ent1_wiki,
+                binding["ent1_str"]["value"].split("/")[-1],
                 binding["ent2_str"]["value"].split("/")[-1],
             )
         return None
@@ -472,12 +477,16 @@ def _classify_person_relationship(binding, wiki_id):
     if raw_type == "ent1_opposes_ent2":
         if wiki_id == ent1_wiki:
             return (
-                "opposes", ent2_wiki, binding["ent2_str"]["value"].split("/")[-1],
+                "opposes",
+                ent2_wiki,
+                binding["ent2_str"]["value"].split("/")[-1],
                 binding["ent1_str"]["value"].split("/")[-1],
             )
         if wiki_id == ent2_wiki:
             return (
-                "opposed_by", ent1_wiki, binding["ent1_str"]["value"].split("/")[-1],
+                "opposed_by",
+                ent1_wiki,
+                binding["ent1_str"]["value"].split("/")[-1],
                 binding["ent2_str"]["value"].split("/")[-1],
             )
         return None
@@ -485,12 +494,16 @@ def _classify_person_relationship(binding, wiki_id):
     if raw_type == "ent2_supports_ent1":
         if wiki_id == ent2_wiki:
             return (
-                "supports", ent1_wiki, binding["ent1_str"]["value"].split("/")[-1],
+                "supports",
+                ent1_wiki,
+                binding["ent1_str"]["value"].split("/")[-1],
                 binding["ent2_str"]["value"].split("/")[-1],
             )
         if wiki_id == ent1_wiki:
             return (
-                "supported_by", ent2_wiki, binding["ent2_str"]["value"].split("/")[-1],
+                "supported_by",
+                ent2_wiki,
+                binding["ent2_str"]["value"].split("/")[-1],
                 binding["ent1_str"]["value"].split("/")[-1],
             )
         return None
@@ -498,12 +511,16 @@ def _classify_person_relationship(binding, wiki_id):
     if raw_type == "ent2_opposes_ent1":
         if wiki_id == ent2_wiki:
             return (
-                "opposes", ent1_wiki, binding["ent1_str"]["value"].split("/")[-1],
+                "opposes",
+                ent1_wiki,
+                binding["ent1_str"]["value"].split("/")[-1],
                 binding["ent2_str"]["value"].split("/")[-1],
             )
         if wiki_id == ent1_wiki:
             return (
-                "opposed_by", ent2_wiki, binding["ent2_str"]["value"].split("/")[-1],
+                "opposed_by",
+                ent2_wiki,
+                binding["ent2_str"]["value"].split("/")[-1],
                 binding["ent1_str"]["value"].split("/")[-1],
             )
         return None
@@ -511,12 +528,16 @@ def _classify_person_relationship(binding, wiki_id):
     if raw_type == "other":
         if wiki_id == ent1_wiki:
             return (
-                "other", ent2_wiki, binding["ent2_str"]["value"].split("/")[-1],
+                "other",
+                ent2_wiki,
+                binding["ent2_str"]["value"].split("/")[-1],
                 binding["ent1_str"]["value"].split("/")[-1],
             )
         if wiki_id == ent2_wiki:
             return (
-                "other_by", ent1_wiki, binding["ent1_str"]["value"].split("/")[-1],
+                "other_by",
+                ent1_wiki,
+                binding["ent1_str"]["value"].split("/")[-1],
                 binding["ent2_str"]["value"].split("/")[-1],
             )
         return None
@@ -525,12 +546,16 @@ def _classify_person_relationship(binding, wiki_id):
         print("mutual_agreement")
         if wiki_id == ent1_wiki:
             return (
-                "mutual_agreement", ent2_wiki, binding["ent2_str"]["value"].split("/")[-1],
+                "mutual_agreement",
+                ent2_wiki,
+                binding["ent2_str"]["value"].split("/")[-1],
                 binding["ent1_str"]["value"].split("/")[-1],
             )
         if wiki_id == ent2_wiki:
             return (
-                "mutual_agreement", ent1_wiki, binding["ent1_str"]["value"].split("/")[-1],
+                "mutual_agreement",
+                ent1_wiki,
+                binding["ent1_str"]["value"].split("/")[-1],
                 binding["ent2_str"]["value"].split("/")[-1],
             )
         return None
@@ -539,12 +564,16 @@ def _classify_person_relationship(binding, wiki_id):
         print("mutual_opposition")
         if wiki_id == ent1_wiki:
             return (
-                "mutual_opposition", ent2_wiki, binding["ent2_str"]["value"].split("/")[-1],
+                "mutual_opposition",
+                ent2_wiki,
+                binding["ent2_str"]["value"].split("/")[-1],
                 binding["ent1_str"]["value"].split("/")[-1],
             )
         if wiki_id == ent2_wiki:
             return (
-                "mutual_opposition", ent1_wiki, binding["ent1_str"]["value"].split("/")[-1],
+                "mutual_opposition",
+                ent1_wiki,
+                binding["ent1_str"]["value"].split("/")[-1],
                 binding["ent2_str"]["value"].split("/")[-1],
             )
         return None
@@ -554,7 +583,6 @@ def _classify_person_relationship(binding, wiki_id):
 
 
 def get_person_relationships(wiki_id):
-    # pylint: disable=too-many-branches, too-many-statements
     query = f"""
         SELECT DISTINCT ?rel ?arquivo_doc ?date ?creator ?publisher ?title ?description ?rel_type ?ent1 ?ent1_str ?ent2 ?ent2_str
         WHERE {{
@@ -1255,7 +1283,9 @@ def get_relationship_between_parties(per_party_a, per_party_b, relation, start_y
     return relationships
 
 
-def get_timeline_personalities(wiki_ids: List[str], only_among_selected: bool, only_sentiment: bool, start_year: str, end_year: str):
+def get_timeline_personalities(
+    wiki_ids: List[str], only_among_selected: bool, only_sentiment: bool, start_year: str, end_year: str
+):
     values = " ".join(["wd:" + wiki_id for wiki_id in wiki_ids])
 
     query = f"""
@@ -1532,36 +1562,6 @@ def get_personalities_by_party(political_party: str):
     return result["results"]["bindings"]
 
 
-def get_relationships_aggregate_by_party(wiki_id: str):
-    # ToDo: ongoing
-    """
-    Shows which parties related more with a certain person through support, opposition relationships.
-    """
-
-    query = f"""
-        SELECT ?rel_type ?ent2 ?noticia ?d
-        WHERE {{
-            {{
-            ?rel politiquices:ent1 {{wd:wiki_id}};
-                 politiquices:ent2 ?ent2;
-                 politiquices:type ?rel_type;
-                 politiquices:url ?noticia.
-            ?noticia dc:date ?d
-            FILTER(REGEX((?rel_type), "^ent1_opposes|ent1_supports"))
-            }}
-            UNION
-            {{
-            ?rel politiquices:ent2 {{wd:wiki_id}};
-                 politiquices:ent1 ?ent2;
-                 politiquices:type ?rel_type;
-                 politiquices:url ?noticia .
-            ?noticia dc:date ?d
-            FILTER(REGEX((?rel_type), "^ent2_opposes|ent2_supports"))
-              }}
-        }}
-        """
-
-
 def get_total_relationships_count() -> int:
     query = """
         SELECT (COUNT(?rel) AS ?total)
@@ -1643,7 +1643,7 @@ def query_sparql(query, endpoint, max_retries=5):
             else:
                 raise
         except urllib.error.URLError as e:
-            wait = 30 * (2 ** attempt)
+            wait = 30 * (2**attempt)
             print(f"Network error ({e.reason}). Waiting {wait}s before retry {attempt + 1}/{max_retries}...")
             sleep(wait)
     raise RuntimeError(f"SPARQL query failed after {max_retries} retries")

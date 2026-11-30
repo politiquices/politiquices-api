@@ -9,6 +9,7 @@ can be tested without Jena. Two rules hold throughout:
 - every relationship says whether a human annotated it, because most are classifier
   predictions and the classifier gets some of them wrong.
 """
+
 from typing import Iterable, Optional
 
 # get_person_relationships() buckets, already from the queried person's point of view
@@ -129,8 +130,14 @@ def top_related(records: list) -> list:
     for r in records:
         row = rows.setdefault(
             r["other"]["wiki_id"],
-            {"other": r["other"], "total": 0, "annotated": 0, "stances": {}, "first_date": r["date"],
-             "last_date": r["date"]},
+            {
+                "other": r["other"],
+                "total": 0,
+                "annotated": 0,
+                "stances": {},
+                "first_date": r["date"],
+                "last_date": r["date"],
+            },
         )
         row["total"] += 1
         row["annotated"] += 1 if r["annotated"] else 0
@@ -164,8 +171,13 @@ def personality(person, nr_relation_articles: int, offices: list) -> dict:
         "name": person.name,
         "nr_relation_articles": nr_relation_articles,
         "parties": [
-            {"wiki_id": p.wiki_id, "name": p.name, "start_year": p.start_year, "end_year": p.end_year,
-             "current": p.current}
+            {
+                "wiki_id": p.wiki_id,
+                "name": p.name,
+                "start_year": p.start_year,
+                "end_year": p.end_year,
+                "current": p.current,
+            }
             for p in person.parties or []
         ],
         "offices": offices,
@@ -187,12 +199,16 @@ def personalities(bindings: list, nr_relation_articles: dict, party_of: dict) ->
         if count <= 0:
             continue
         people.append(
-            {"wiki_id": wiki_id, "name": b["ent1_name"]["value"], "party": party_of.get(wiki_id),
-             "nr_relation_articles": count}
+            {
+                "wiki_id": wiki_id,
+                "name": b["ent1_name"]["value"],
+                "party": party_of.get(wiki_id),
+                "nr_relation_articles": count,
+            }
         )
     people.sort(key=lambda p: p["nr_relation_articles"], reverse=True)
     return people
 
 
 def page(records: list, limit: int, offset: int) -> dict:
-    return {"total": len(records), "offset": offset, "items": records[offset: offset + limit]}
+    return {"total": len(records), "offset": offset, "items": records[offset : offset + limit]}

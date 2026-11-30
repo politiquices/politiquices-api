@@ -8,6 +8,7 @@ main.py adds `routes` to the FastAPI app and runs `mcp_server.session_manager` i
 app's lifespan. The tools are plain `def`s on purpose: the SDK runs sync tools on a
 worker thread, so a slow SPARQL query doesn't block the event loop the site shares.
 """
+
 import json
 import logging
 import os
@@ -78,7 +79,7 @@ def _nr_relation_articles(wiki_id: str) -> int:
 
 
 def _kind(wiki_id: str) -> Optional[str]:
-    """"person", "party", or None for an id politiquices.pt doesn't know."""
+    """ "person", "party", or None for an id politiquices.pt doesn't know."""
     try:
         return get_info(wiki_id)
     except ValueError:
@@ -224,7 +225,9 @@ def get_relationships(
     `other`; "supported_by"/"opposed_by" = `other` towards this person. Narrow down with
     stance and a date range (e.g. start_date="2023-01-04" for "since leaving office",
     or start_date=end_date="2019" for one year); page with offset."""
-    stances = [stance] if stance else list(adapters.PERSON_STANCES) + (list(adapters.OTHER_STANCES) if include_other else [])
+    stances = (
+        [stance] if stance else list(adapters.PERSON_STANCES) + (list(adapters.OTHER_STANCES) if include_other else [])
+    )
     records = _person_records(wiki_id, stances, start_date, end_date, include_paragraph)
     return _json(adapters.page(records, limit, offset))
 
@@ -256,7 +259,9 @@ def _person_records(wiki_id, stances, start_date, end_date, include_paragraph=Fa
     _check_range(start_date, end_date)
     if start_date and end_date and start_date[:4] == end_date[:4]:
         # within one year: the year query is much smaller (and cached) than the full history
-        buckets = adapters.year_relationships_to_buckets(sparql.get_person_relationships_for_year(wiki_id, start_date[:4]))
+        buckets = adapters.year_relationships_to_buckets(
+            sparql.get_person_relationships_for_year(wiki_id, start_date[:4])
+        )
     else:
         buckets = _person_relationships(wiki_id)
     records = adapters.person_relationships(buckets, stances, annotated_urls, include_paragraph, names)
@@ -301,8 +306,11 @@ def get_relationship_between(
         members_b = " ".join("wd:" + x for x in sparql.get_wiki_id_affiliated_with_party(b))
         rels = sparql.get_relationship_between_parties(members_a, members_b, "all_sentiment", start, end)
     records = adapters.between_relationships(rels, annotated_urls, include_paragraph)
-    records = [r for r in records if adapters.within(r["date"], start_date, end_date)
-               and (stance is None or r["stance"] == stance)]
+    records = [
+        r
+        for r in records
+        if adapters.within(r["date"], start_date, end_date) and (stance is None or r["stance"] == stance)
+    ]
     return _json(adapters.page(records, limit, offset))
 
 
@@ -318,7 +326,9 @@ _FILTERS = {
 
 @mcp_server.tool(**TOOL)
 def find_personalities(
-    filter: Literal["party", "government", "assembly", "public_office", "education", "occupation"],
+    filter: Literal[  # pylint: disable=redefined-builtin  # the public tool argument name
+        "party", "government", "assembly", "public_office", "education", "occupation"
+    ],
     wiki_id: WikiId,
     limit: Limit = 50,
     offset: Offset = 0,
@@ -338,8 +348,10 @@ def find_personalities(
     if filter == "party" and kind != "party":
         raise ToolError(f"{wiki_id} is not a party in politiquices.pt; use search_entities with kind='party'")
     bindings = _FILTERS[filter](wiki_id)
-    nr = {adapters.wiki_id_of(b["ent1"]["value"]): _nr_relation_articles(adapters.wiki_id_of(b["ent1"]["value"]))
-          for b in bindings}
+    nr = {
+        adapters.wiki_id_of(b["ent1"]["value"]): _nr_relation_articles(adapters.wiki_id_of(b["ent1"]["value"]))
+        for b in bindings
+    }
     return _json(adapters.page(adapters.personalities(bindings, nr, _latest_party()), limit, offset))
 
 
@@ -348,7 +360,7 @@ def _forbid_unknown_arguments(server: MCPServer) -> None:
     argument ("year", "stance" on a tool without it) was silently dropped and the agent
     got unfiltered results it took for filtered ones. Forbid them, and say so in the
     published schema (additionalProperties: false). The SDK has no option for this."""
-    for tool in server._tool_manager.list_tools():
+    for tool in server._tool_manager.list_tools():  # pylint: disable=protected-access
         model = tool.fn_metadata.arg_model
         model.model_config["extra"] = "forbid"
         model.model_rebuild(force=True)

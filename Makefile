@@ -39,7 +39,7 @@ develop:
 	PYTHONPATH=`pwd`"/src" SPARQL_ENDPOINT='http://127.0.0.1:3030' uvicorn src.main:app --reload
 
 lint:
-	black -t py39 -l 120 src
+	black -t py314 -l 120 src
 	PYTHONPATH=src pylint src --rcfile=pylint.cfg --ignore=qa_neural_search.py
 	flake8 src --config=setup.cfg
 

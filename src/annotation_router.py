@@ -186,7 +186,8 @@ async def get_articles(
 
     with open(path, encoding="utf-8") as f:
         all_records = [
-            r for line in f
+            r
+            for line in f
             if line.strip()
             for r in [json.loads(line)]
             if any(v > 0 for v in (r.get("predicted_scores") or {}).values())
@@ -201,7 +202,7 @@ async def get_articles(
             r["_entropy"] = _compute_entropy(scores) if scores else 0.0
         all_records.sort(key=lambda r: r["_entropy"], reverse=True)
 
-    page_records = all_records[offset: offset + limit]
+    page_records = all_records[offset : offset + limit]
     items = [_normalize_jsonl_record(r) for r in page_records]
     return {"total": total, "offset": offset, "items": items}
 
