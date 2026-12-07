@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 import time
 from collections import defaultdict
 from contextlib import asynccontextmanager
@@ -39,7 +40,28 @@ from politiquices_mcp import server as mcp
 rel_types = ["ent1_opposes_ent2", "ent1_supports_ent2", "ent2_opposes_ent1", "ent2_supports_ent1", "other"]
 
 wiki_id_regex = r"^Q\d+$"
-rel_type_regex = r"((" + "|".join(rel_types) + r"))"
+# Anchored: unanchored, "xent1_opposes_ent2y" passed too (the pattern is searched, not matched).
+rel_type_regex = r"^(" + "|".join(rel_types) + r")$"
+# /queries also takes "all_sentiment" (what the web app's Versus page sends).
+queries_rel_type_regex = r"^(" + "|".join(rel_types + ["all_sentiment"]) + r")$"
+year_regex = r"^[0-9]{4}$"
+# Upper bound on the ids one /timeline request can ask for: each becomes part of a
+# SPARQL VALUES clause, so an unbounded list is an unbounded query.
+MAX_TIMELINE_IDS = 200
+
+
+def _check_timeline_ids(q: Union[List[str], None]) -> List[str]:
+    """`q` items aren't covered by Query(pattern=...), which applies to scalars; checked
+    here so a bad id is a 422 rather than reaching the query (or a 500 from sparql.py)."""
+    if not q:
+        raise HTTPException(status_code=422, detail="q: at least one wiki_id is required")
+    if len(q) > MAX_TIMELINE_IDS:
+        raise HTTPException(status_code=422, detail=f"q: at most {MAX_TIMELINE_IDS} wiki_ids")
+    bad = [x for x in q if not re.fullmatch(r"Q[0-9]+", x)]
+    if bad:
+        raise HTTPException(status_code=422, detail=f"q: invalid wiki_id(s): {bad[:5]}")
+    return q
+
 
 topics = None
 topic_distr = None
@@ -227,8 +249,8 @@ async def relationships(
     ent_1: str = Path(pattern=wiki_id_regex),
     rel_type: str = Path(pattern=rel_type_regex),
     ent_2: str = Path(pattern=wiki_id_regex),
-    start: str = Path(),
-    end: str = Path(),
+    start: str = Path(pattern=year_regex),
+    end: str = Path(pattern=year_regex),
 ):
     return get_relationship_between_two_persons(ent_1, ent_2, rel_type, start, end)
 
@@ -377,10 +399,10 @@ async def timeline(
     selected: bool = Query(),
     sentiment: bool = Query(),
     min_freq: int = Query(default=10),
-    start: str = Query(),
-    end: str = Query(),
+    start: str = Query(pattern=year_regex),
+    end: str = Query(pattern=year_regex),
 ):
-    return _build_timeline(q, selected, sentiment, min_freq, start, end)
+    return _build_timeline(_check_timeline_ids(q), selected, sentiment, min_freq, start, end)
 
 
 def _build_raw_relationships(wiki_ids: List[str], selected: bool, sentiment: bool, start: str, end: str) -> dict:
@@ -446,10 +468,10 @@ async def timeline_raw(
     q: Union[List[str], None] = Query(),
     selected: bool = Query(),
     sentiment: bool = Query(),
-    start: str = Query(),
-    end: str = Query(),
+    start: str = Query(pattern=year_regex),
+    end: str = Query(pattern=year_regex),
 ):
-    return _build_raw_relationships(q, selected, sentiment, start, end)
+    return _build_raw_relationships(_check_timeline_ids(q), selected, sentiment, start, end)
 
 
 @app.get("/timeline/default")
@@ -484,9 +506,9 @@ logger.info(
 async def queries(
     ent1: str = Query(pattern=wiki_id_regex),
     ent2: str = Query(pattern=wiki_id_regex),
-    rel_type: str = Query(),
-    start: str = Query(),
-    end: str = Query(),
+    rel_type: str = Query(pattern=queries_rel_type_regex),
+    start: str = Query(pattern=year_regex),
+    end: str = Query(pattern=year_regex),
 ):
     # time interval for the query
     year_from = start

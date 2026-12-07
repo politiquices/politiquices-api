@@ -1,3 +1,4 @@
+import re
 import sys
 import urllib.error
 from collections import defaultdict
@@ -13,6 +14,38 @@ from data_models import Element, Person, PoliticalParty
 from utils import _process_rel_type, invert_relationship
 
 from sparql_prefixes import PREFIXES
+
+
+# Guards for values pasted into SPARQL f-strings. The queries are plain text sent to
+# Fuseki, so anything interpolated unchecked becomes part of the query: start="2100||true"
+# turned a year filter into "always true" (SPARQL injection). main.py rejects bad input
+# with a 422 first; these are the second barrier, so a caller that forgets to validate
+# (a new endpoint, the MCP server, a script) still can't inject.
+_YEAR_RE = re.compile(r"[0-9]{4}")
+_WIKI_ID_RE = re.compile(r"Q[0-9]+")
+_VALUES_RE = re.compile(r"(wd:Q[0-9]+( wd:Q[0-9]+)*)?")
+
+
+def _checked_year(value) -> int:
+    """A year to interpolate: exactly four digits, returned as an int."""
+    if not _YEAR_RE.fullmatch(str(value)):
+        raise ValueError(f"invalid year: {value!r}")
+    return int(value)
+
+
+def _wiki_ids(wiki_ids) -> str:
+    """Wikidata ids (Q123...) as a SPARQL VALUES body: "wd:Q1 wd:Q2 ..."."""
+    for wiki_id in wiki_ids:
+        if not isinstance(wiki_id, str) or not _WIKI_ID_RE.fullmatch(wiki_id):
+            raise ValueError(f"invalid wiki_id: {wiki_id!r}")
+    return " ".join("wd:" + wiki_id for wiki_id in wiki_ids)
+
+
+def _values_body(values: str) -> str:
+    """An already-built VALUES body ("wd:Q1 wd:Q2 ...", possibly empty), checked as is."""
+    if not _VALUES_RE.fullmatch(values):
+        raise ValueError(f"invalid VALUES body: {values!r}")
+    return values
 
 
 # Statistics
@@ -905,6 +938,7 @@ def get_person_relationships_by_year(wiki_id, rel_type, ent="ent1"):
 def get_relationship_between_two_persons(wiki_id_one, wiki_id_two, rel_type, start_year, end_year):
 
     rel_type, rel_type_inverted = _process_rel_type(rel_type)
+    start_year, end_year = _checked_year(start_year), _checked_year(end_year)
 
     query = f"""
         SELECT DISTINCT ?rel ?arquivo_doc ?creator ?publisher ?date ?title ?description ?rel_type ?ent1 ?ent1_str ?ent2 ?ent2_str
@@ -1006,6 +1040,7 @@ def _party_members_values(party):
 @lru_cache(maxsize=50)
 def get_relationship_between_party_and_person(party, person, rel_type, start_year, end_year):
     rel_type, rel_type_inverted = _process_rel_type(rel_type)
+    start_year, end_year = _checked_year(start_year), _checked_year(end_year)
     members = _party_members_values(party)
 
     query = f"""
@@ -1095,6 +1130,7 @@ def get_relationship_between_party_and_person(party, person, rel_type, start_yea
 @lru_cache(maxsize=50)
 def get_relationship_between_person_and_party(person, party, relation, start_year, end_year):
     rel_type, rel_type_inverted = _process_rel_type(relation)
+    start_year, end_year = _checked_year(start_year), _checked_year(end_year)
     members = _party_members_values(party)
 
     query = f"""
@@ -1181,6 +1217,8 @@ def get_relationship_between_person_and_party(person, party, relation, start_yea
 @lru_cache(maxsize=50)
 def get_relationship_between_parties(per_party_a, per_party_b, relation, start_year, end_year):
     rel_type, rel_type_inverted = _process_rel_type(relation)
+    start_year, end_year = _checked_year(start_year), _checked_year(end_year)
+    per_party_a, per_party_b = _values_body(per_party_a), _values_body(per_party_b)
 
     query = f"""
     SELECT DISTINCT ?rel ?person_party_a ?ent1_str ?person_party_b ?ent2_str ?arquivo_doc ?date ?creator ?publisher ?title ?description ?rel_type ?branch
@@ -1286,7 +1324,8 @@ def get_relationship_between_parties(per_party_a, per_party_b, relation, start_y
 def get_timeline_personalities(
     wiki_ids: List[str], only_among_selected: bool, only_sentiment: bool, start_year: str, end_year: str
 ):
-    values = " ".join(["wd:" + wiki_id for wiki_id in wiki_ids])
+    values = _wiki_ids(wiki_ids)
+    start_year, end_year = _checked_year(start_year), _checked_year(end_year)
 
     query = f"""
         PREFIX politiquices: <http://www.politiquices.pt/>
