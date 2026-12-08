@@ -161,3 +161,8 @@ class TestApiRejectsInjection:
 
     def test_relationships_valid_request_still_works(self, client):  # pylint: disable=redefined-outer-name
         assert client.get("/relationships/Q1/ent1_opposes_ent2/Q2/1994/2020").status_code == 200
+
+
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
+def test_api_docs_are_not_public(client, path):  # pylint: disable=redefined-outer-name
+    assert client.get(path).status_code == 404

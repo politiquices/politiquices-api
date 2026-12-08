@@ -78,7 +78,9 @@ async def lifespan(_app: FastAPI):
         yield
 
 
-app = FastAPI(lifespan=lifespan)
+# No public /docs, /redoc or /openapi.json: nothing links to them, and they hand out the
+# full list of endpoints and parameters (security audit 2026-12, P15).
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 # MCP server for agents, at /mcp (see politiquices_mcp/server.py). Its route is exact-
 # path, so where it sits among the routes below doesn't matter.
 app.router.routes.extend(mcp.routes)
